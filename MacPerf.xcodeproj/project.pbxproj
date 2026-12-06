@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		08D01149D113D510BB1092A3 /* SystemStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = B07A029A1E5B8741E9EF40BF /* SystemStats.swift */; };
+		265B6094FE09E293A98C52A6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9F80B5A571ABFB5FA0AEDB76 /* Assets.xcassets */; };
 		2AEAB68B76C4B1A39084FF71 /* MacPerfWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 458EF9CDAE36855006518FFC /* MacPerfWidget.swift */; };
 		6D0E74E2FCA8473C627AEFA6 /* StatsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944E305F2A7596A11C706E1A /* StatsViews.swift */; };
 		7D1CFC68792EFE57A626086C /* StatsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944E305F2A7596A11C706E1A /* StatsViews.swift */; };
@@ -45,6 +46,7 @@
 		16056EC137890AEBD91E3366 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		458EF9CDAE36855006518FFC /* MacPerfWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPerfWidget.swift; sourceTree = "<group>"; };
 		944E305F2A7596A11C706E1A /* StatsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsViews.swift; sourceTree = "<group>"; };
+		9F80B5A571ABFB5FA0AEDB76 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AF930D0513AD90ECF72142AD /* MacPerfApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPerfApp.swift; sourceTree = "<group>"; };
 		B07A029A1E5B8741E9EF40BF /* SystemStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemStats.swift; sourceTree = "<group>"; };
 		BB77952D19C9CD25F12DB764 /* MacPerf.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacPerf.entitlements; sourceTree = "<group>"; };
@@ -66,6 +68,7 @@
 		336DC6637561E5699CE0561F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				9F80B5A571ABFB5FA0AEDB76 /* Assets.xcassets */,
 				BB77952D19C9CD25F12DB764 /* MacPerf.entitlements */,
 				AF930D0513AD90ECF72142AD /* MacPerfApp.swift */,
 			);
@@ -108,6 +111,7 @@
 			buildConfigurationList = 73835E64DF96F56C7370D237 /* Build configuration list for PBXNativeTarget "MacPerf" */;
 			buildPhases = (
 				9348A2409777FD72B8625B1F /* Sources */,
+				3630287F3D33A3FDD356CD8F /* Resources */,
 				6B8442AD2F60E81DB5DC91BF /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -177,6 +181,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3630287F3D33A3FDD356CD8F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				265B6094FE09E293A98C52A6 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		6E26B052F068F4624FE5174B /* Sources */ = {
