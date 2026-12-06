@@ -1,5 +1,8 @@
 import WidgetKit
 import SwiftUI
+import os
+
+private let log = Logger(subsystem: "com.sophiarch.macperf.widget", category: "timeline")
 
 struct StatsEntry: TimelineEntry {
     let date: Date
@@ -23,6 +26,7 @@ struct StatsProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StatsEntry>) -> Void) {
+        log.notice("getTimeline requested (family: \(String(describing: context.family), privacy: .public))")
         Task {
             let s = await SystemStats.snapshot()
             let entry = StatsEntry(date: s.date, snapshot: s)
@@ -39,7 +43,7 @@ struct MacPerfWidgetEntryView: View {
 
     var body: some View {
         StatsView(snapshot: entry.snapshot, layout: layout)
-            .containerBackground(.fill.tertiary, for: .widget)
+            .containerBackground(Dracula.background, for: .widget)
     }
 
     private var layout: StatsLayout {
