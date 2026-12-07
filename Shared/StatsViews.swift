@@ -25,6 +25,8 @@ struct UsageDial: View {
     /// Width of the dial in points (its height is half that). Fixed, so the dials never get
     /// squeezed by the disk list however many drives are plugged in.
     var size: CGFloat = 72
+    /// Show the label (and detail) under the dial. Off when the caller puts them beside it.
+    var showsLabel = true
 
     /// Green at the left end of the dial, red at the right: the colour at the tip shows the load.
     static let gradientColors: [Color] = [Dracula.green, Dracula.green, Dracula.yellow, Dracula.orange, Dracula.red]
@@ -46,7 +48,7 @@ struct UsageDial: View {
                     if let f = fraction, f > 0.005 {
                         DialArc(fraction: f, inset: inset).stroke(gradient, style: stroke)
                             .widgetAccentable()
-                        if w >= 80 {
+                        if w >= 90 {   // big dials only: on smaller ones the needle would hit the %
                             DialNeedle(fraction: f, inset: inset, lineWidth: lineWidth)
                                 .stroke(Dracula.foreground.opacity(0.8), style: StrokeStyle(lineWidth: 2, lineCap: .round))
                         }
@@ -65,10 +67,12 @@ struct UsageDial: View {
             }
             .frame(width: size, height: size / 2)
 
-            Text(label)
-                .font(compact ? .caption2.weight(.semibold) : .caption.weight(.semibold))
-                .lineLimit(1)
-            if let detail {
+            if showsLabel {
+                Text(label)
+                    .font(compact ? .caption2.weight(.semibold) : .caption.weight(.semibold))
+                    .lineLimit(1)
+            }
+            if showsLabel, let detail {
                 Text(detail).font(.caption2).monospacedDigit()
                     .foregroundStyle(Dracula.comment).lineLimit(1).minimumScaleFactor(0.7)
             }
@@ -125,7 +129,7 @@ private struct DialNeedle: Shape {
 }
 
 /// One compact line per disk: "Macintosh HD  ████░░  105 GB free".
-/// With `stacked`, the name and detail sit above the bar (used for the small widget's single disk).
+/// With `stacked`, the name and detail sit above the bar (used in the narrow disk column).
 struct UsageBar: View {
     let label: String
     let fraction: Double?
@@ -139,13 +143,15 @@ struct UsageBar: View {
 
     var body: some View {
         if stacked {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: compact ? 2 : 3) {
                 HStack(spacing: 4) {
-                    Text(label).font(.caption2.weight(.semibold)).lineLimit(1).truncationMode(.middle)
+                    Text(label).font(compact ? .caption2.weight(.semibold) : .caption.weight(.semibold))
+                        .lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 4)
-                    Text(detail).font(.caption2).monospacedDigit().foregroundStyle(Dracula.comment).lineLimit(1)
+                    Text(detail).font(.caption2).monospacedDigit().foregroundStyle(Dracula.comment)
+                        .lineLimit(1).fixedSize()
                 }
-                bar.frame(height: 4)
+                bar.frame(height: compact ? 4 : 5)
             }
         } else {
             HStack(spacing: 6) {
@@ -220,12 +226,24 @@ struct StatsView: View {
         }
     }
 
-    // Medium: dials across the top, up to 3 disks underneath
+    // Medium: dial rows (small dial + name) on the left, up to 3 disks on the right
     private var medium: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            systemDials(dialSize: 54, compact: true)
-            Spacer(minLength: 0)
-            diskRows(limit: 3, compact: true, labelWidth: 100)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 5) {
+                    dialRow("CPU", snapshot.cpuUsage)
+                    dialRow("GPU", snapshot.gpuUsage)
+                    dialRow("Mem", snapshot.memoryFraction, detail: memoryDetail)
+                }
+                .frame(width: 104, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+                columnDivider
+                VStack(alignment: .leading, spacing: 5) {
+                    diskRows(limit: 3, compact: true)
+                    Spacer(minLength: 0)
+                }
+            }
             HStack {
                 updated
                 Spacer()
@@ -234,22 +252,56 @@ struct StatsView: View {
         }
     }
 
-    // Large: everything with detail, up to 6 disks
+    // Large: CPU, GPU, Memory dials stacked on the left, up to 6 disks on the right
     private var large: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            section("System")
-            systemDials(dialSize: 72, compact: false)
-            if let p = snapshot.memoryPressure, p != "Normal" {   // only shown when memory is tight
-                Text("Memory pressure: \(p)").font(.caption2).foregroundStyle(pressureColor(p))
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .center, spacing: 10) {
+                    section("System")
+                    UsageDial(label: "CPU", fraction: snapshot.cpuUsage, size: 80)
+                    UsageDial(label: "GPU", fraction: snapshot.gpuUsage, size: 80)
+                    UsageDial(label: "Memory", fraction: snapshot.memoryFraction, detail: memoryDetail, size: 80)
+                    if let p = snapshot.memoryPressure, p != "Normal" {   // only shown when memory is tight
+                        Text("Pressure: \(p)").font(.caption2).foregroundStyle(pressureColor(p))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                }
+                .frame(width: 92)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+                columnDivider
+                VStack(alignment: .leading, spacing: 10) {
+                    section("Disks")
+                    diskRows(limit: 6, compact: false)
+                    Spacer(minLength: 0)
+                }
             }
-            Rectangle().fill(Dracula.currentLine).frame(height: 1)
-            section("Disks")
-            diskRows(limit: 6, compact: false, labelWidth: 120)
-            Spacer(minLength: 0)
             HStack {
                 updated
                 Spacer()
                 moreDisks(limit: 6)
+            }
+        }
+    }
+
+    private var memoryDetail: String {
+        "\(Fmt.memoryShort(snapshot.memoryUsedBytes)) / \(Fmt.memoryShort(snapshot.memoryTotalBytes)) GB"
+    }
+
+    private var columnDivider: some View {
+        Rectangle().fill(Dracula.currentLine).frame(width: 1)
+    }
+
+    /// Medium widget: a small dial (with its % inside) and the name beside it.
+    private func dialRow(_ label: String, _ fraction: Double?, detail: String? = nil) -> some View {
+        HStack(spacing: 6) {
+            UsageDial(label: label, fraction: fraction, compact: true, size: 46, showsLabel: false)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(label).font(.caption2.weight(.semibold)).lineLimit(1)
+                if let detail {
+                    Text(detail).font(.system(size: 9)).monospacedDigit()
+                        .foregroundStyle(Dracula.comment).lineLimit(1).minimumScaleFactor(0.8)
+                }
             }
         }
     }
@@ -272,8 +324,8 @@ struct StatsView: View {
         .layoutPriority(1)
     }
 
-    @ViewBuilder private func diskRows(limit: Int, compact: Bool, labelWidth: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: compact ? 3 : 5) {
+    @ViewBuilder private func diskRows(limit: Int, compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 5 : 9) {
             if snapshot.disks.isEmpty {
                 Text("No disks found").font(.caption).foregroundStyle(Dracula.comment)
             }
@@ -281,7 +333,7 @@ struct StatsView: View {
                 UsageBar(label: (disk.isInternal ? "" : "⏏ ") + disk.name,
                          fraction: disk.usedFraction,
                          detail: "\(Fmt.bytes(disk.freeBytes)) free",
-                         compact: compact, labelWidth: labelWidth)
+                         compact: compact, stacked: true)
             }
         }
     }
