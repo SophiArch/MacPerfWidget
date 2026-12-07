@@ -173,7 +173,8 @@ enum SystemStats {
                 name = (try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeNameKey]).volumeName) ?? "Macintosh HD"
             } else {
                 name = (mountPoint as NSString).lastPathComponent
-                if name.hasPrefix(".") { continue }                    // Time Machine snapshots etc.
+                // Skip hidden mounts, e.g. Time Machine snapshots under /Volumes/.timemachine/…
+                if mountPoint.split(separator: "/").contains(where: { $0.hasPrefix(".") }) { continue }
             }
 
             let blockSize = UInt64(fs.f_bsize)
@@ -190,7 +191,22 @@ enum SystemStats {
         if let rootDisk = wholeDisk["/"] {
             result.removeAll { $0.mountPoint != "/" && wholeDisk[$0.mountPoint] == rootDisk }
         }
-        return result.sorted { ($0.isInternal ? 0 : 1, $0.name) < ($1.isInternal ? 0 : 1, $1.name) }
+        // Several external volumes on the same disk with exactly the same size and free space
+        // are the same storage seen twice (e.g. a backup drive and its Time Machine snapshot):
+        // show it once, preferring a name that doesn't end in ".backup".
+        var seen: [String: Int] = [:]
+        var deduped: [DiskInfo] = []
+        for disk in result {
+            guard !disk.isInternal, let d = wholeDisk[disk.mountPoint] else { deduped.append(disk); continue }
+            let key = "\(d)|\(disk.totalBytes)|\(disk.freeBytes)"
+            if let i = seen[key] {
+                if deduped[i].name.hasSuffix(".backup") && !disk.name.hasSuffix(".backup") { deduped[i] = disk }
+            } else {
+                seen[key] = deduped.count
+                deduped.append(disk)
+            }
+        }
+        return deduped.sorted { ($0.isInternal ? 0 : 1, $0.name) < ($1.isInternal ? 0 : 1, $1.name) }
     }
 }
 
@@ -210,6 +226,12 @@ enum Fmt {
 
     static func bytes(_ b: UInt64) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(b), countStyle: .file)
+    }
+
+    /// "13.3" for 13.3 GB, "16" for 16.0 GB: for the compact "13.3 / 16 GB" line under the dial.
+    static func memoryShort(_ b: UInt64) -> String {
+        let gb = Double(b) / 1_073_741_824
+        return gb.rounded() == gb || gb >= 100 ? String(format: "%.0f", gb) : String(format: "%.1f", gb)
     }
 
     static func memory(_ b: UInt64) -> String {
